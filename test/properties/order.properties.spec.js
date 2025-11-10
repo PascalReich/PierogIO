@@ -4,7 +4,7 @@ const { subtotal } = require('../../src/subtotal');
 const { discounts } = require('../../src/discounts');
 const { total } = require('../../src/total');
 const { tax } = require('../../src/tax');
-const { delivery } = require('../../src/delivery');
+const { deliveryFee } = require('../../src/delivery');
 
 // These arbitrary generators provide primitive building blocks for constructing orders and contexts in property-based tests
 //
@@ -38,6 +38,8 @@ const orderArb = fc.record({
   items: fc.array(orderItemArb, { minLength: 1, maxLength: 5 })
 });
 
+const deliveryArb = fc.record({ zone: zoneArb, rush: fc.boolean() });
+
 const profileArb = fc.record({
   tier: tierArb
 });
@@ -67,6 +69,18 @@ describe('Property-Based Tests for Orders', () => {
         { numRuns: 50 }
       );
     });
+
+    // Tax: should be a non-negative integer
+    it('tax should always be non-negative integer', () => {
+      fc.assert(
+        fc.property(orderArb, deliveryArb, (order, delivery) => {
+          const result = tax(order, delivery);
+          return result >= 0 && Number.isInteger(result);
+        }),
+        { numRuns: 50 }
+      );
+    });
+
     it('discounts should always be between 0 and subtotal', () => {
       fc.assert(
         fc.property(orderArb, profileArb, (order, profile) => {
