@@ -38,7 +38,9 @@ const orderArb = fc.record({
   items: fc.array(orderItemArb, { minLength: 1, maxLength: 5 })
 });
 
-
+const profileArb = fc.record({
+  tier: tierArb
+});
 // ------------------------------------------------------------------------------
 // To test discounts, tax, delivery and total, you will need to add more
 // arbitraries to represent the context in which an order is placed.
@@ -65,7 +67,16 @@ describe('Property-Based Tests for Orders', () => {
         { numRuns: 50 }
       );
     });
-
+    it('discounts should always be between 0 and subtotal', () => {
+      fc.assert(
+        fc.property(orderArb, profileArb, (order, profile) => {
+          const sub = subtotal(order);
+          const disc = discounts(order, profile);
+          return disc >= 0 && disc <= sub && Number.isInteger(disc);
+        }),
+        { numRuns: 50 }
+      );
+    });
     // ---------------------------------------------------------------------------
     // Add more invariant properties for discounts, tax, delivery, and total here
     // You can adapt the starter code below.
